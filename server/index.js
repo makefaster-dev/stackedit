@@ -1,7 +1,9 @@
 const compression = require('compression');
 const serveStatic = require('serve-static');
 const bodyParser = require('body-parser');
+const fs = require('fs');
 const path = require('path');
+const mime = require('serve-static').mime;
 const user = require('./user');
 const github = require('./github');
 const pdf = require('./pdf');
@@ -16,6 +18,33 @@ module.exports = (app) => {
     app.all('*', (req, res, next) => {
       if (/\.(eot|ttf|woff2?|svg)$/.test(req.url)) {
         res.header('Access-Control-Allow-Origin', '*');
+      }
+      next();
+    });
+
+    // Serve precompressed siblings (built by build/precompress.js),
+    // preferring the densest encoding the client accepts.
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        next();
+        return;
+      }
+      const acceptEncoding = req.headers['accept-encoding'] || '';
+      const reqPath = req.path;
+      const encodings = [];
+      if (/\bbr\b/.test(acceptEncoding)) {
+        encodings.push(['br', '.br']);
+      }
+      if (/\bgzip\b/.test(acceptEncoding)) {
+        encodings.push(['gzip', '.gz']);
+      }
+      const found = encodings.find(([, ext]) =>
+        fs.existsSync(resolvePath(path.join('dist', reqPath + ext))));
+      if (found) {
+        req.url = reqPath + found[1];
+        res.set('Content-Encoding', found[0]);
+        res.set('Content-Type', mime.lookup(reqPath));
+        res.set('Vary', 'Accept-Encoding');
       }
       next();
     });
