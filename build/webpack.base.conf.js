@@ -28,7 +28,9 @@ module.exports = {
   resolve: {
     extensions: ['.js', '.vue', '.json'],
     alias: {
-      '@': resolve('src')
+      '@': resolve('src'),
+      // Only needed by the YAML library's unsafe types, which are never used
+      esprima: resolve('src/libs/esprimaStub.js')
     }
   },
   module: {
