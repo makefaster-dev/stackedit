@@ -585,6 +585,19 @@ const editorSvc = Object.assign(new Vue(), editorSvcDiscussions, editorSvcUtils,
 
     this.initHighlighters();
     this.$emit('inited');
+
+    // Load the remaining syntax-highlighter grammars off the boot critical
+    // path, then rebuild the fence grammars and re-highlight.
+    setTimeout(() => {
+      require.ensure([], () => {
+        require('prismjs/prism-extra'); // eslint-disable-line global-require
+        markdownConversionSvc.updateFenceGrammars();
+        if (this.clEditor) {
+          this.initPrism();
+          this.initClEditor();
+        }
+      }, 'prism-extra');
+    }, 1000);
   },
 });
 

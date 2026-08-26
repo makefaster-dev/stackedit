@@ -21,23 +21,29 @@ const languageAliases = ({
   ps1: 'powershell',
   psm1: 'powershell',
 });
-Object.entries(languageAliases).forEach(([alias, language]) => {
-  Prism.languages[alias] = Prism.languages[language];
-});
-
-// Add programming language parsing capability to markdown fences
+// Add programming language parsing capability to markdown fences.
+// Rebuilt in place when additional grammars are loaded lazily, so every
+// options object referencing this table picks up the new languages.
 const insideFences = {};
-Object.entries(Prism.languages).forEach(([name, language]) => {
-  if (Prism.util.type(language) === 'Object') {
-    insideFences[`language-${name}`] = {
-      pattern: new RegExp(`(\`\`\`|~~~)${name}\\W[\\s\\S]*`),
-      inside: {
-        'cl cl-pre': /(```|~~~).*/,
-        rest: language,
-      },
-    };
-  }
-});
+const buildInsideFences = () => {
+  Object.entries(languageAliases).forEach(([alias, language]) => {
+    if (Prism.languages[language]) {
+      Prism.languages[alias] = Prism.languages[language];
+    }
+  });
+  Object.entries(Prism.languages).forEach(([name, language]) => {
+    if (Prism.util.type(language) === 'Object') {
+      insideFences[`language-${name}`] = {
+        pattern: new RegExp(`(\`\`\`|~~~)${name}\\W[\\s\\S]*`),
+        inside: {
+          'cl cl-pre': /(```|~~~).*/,
+          rest: language,
+        },
+      };
+    }
+  });
+};
+buildInsideFences();
 
 // Disable spell checking in specific tokens
 const noSpellcheckTokens = Object.create(null);
@@ -120,6 +126,16 @@ export default {
 
     this.defaultConverter = this.createConverter(this.defaultOptions);
     this.defaultPrismGrammars = markdownGrammarSvc.makeGrammars(this.defaultOptions);
+  },
+
+  /**
+   * Rebuild the fence grammars after additional languages have been loaded.
+   */
+  updateFenceGrammars() {
+    buildInsideFences();
+    if (this.defaultOptions) {
+      this.defaultPrismGrammars = markdownGrammarSvc.makeGrammars(this.defaultOptions);
+    }
   },
 
   /**

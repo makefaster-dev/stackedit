@@ -1,6 +1,5 @@
 import Vue from 'vue';
 import 'babel-polyfill';
-import 'indexeddbshim/dist/indexeddbshim';
 import * as OfflinePluginRuntime from 'offline-plugin/runtime';
 import './extensions';
 import './services/optional';
@@ -9,9 +8,6 @@ import App from './components/App';
 import store from './store';
 import localDbSvc from './services/localDbSvc';
 
-if (!indexedDB) {
-  throw new Error('Your browser is not supported. Please upgrade to the latest version.');
-}
 
 OfflinePluginRuntime.install({
   onUpdateReady: () => {
@@ -52,8 +48,22 @@ if (!localStorage.installPrompted) {
 Vue.config.productionTip = false;
 
 /* eslint-disable no-new */
-new Vue({
+const bootApp = () => new Vue({
   el: '#app',
   store,
   render: h => h(App),
 });
+
+if (window.indexedDB) {
+  bootApp();
+} else {
+  // Load the database compatibility shim only on browsers whose native API
+  // is unusable, keeping it off everyone else's boot path
+  require.ensure([], () => {
+    require('indexeddbshim/dist/indexeddbshim'); // eslint-disable-line global-require
+    if (!window.indexedDB) {
+      throw new Error('Your browser is not supported. Please upgrade to the latest version.');
+    }
+    bootApp();
+  }, 'indexeddbshim');
+}
