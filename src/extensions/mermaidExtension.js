@@ -1,4 +1,3 @@
-import 'mermaid';
 import extensionSvc from '../services/extensionSvc';
 import utils from '../services/utils';
 
@@ -68,6 +67,13 @@ extensionSvc.onGetOptions((options, properties) => {
 });
 
 extensionSvc.onSectionPreview((elt) => {
-  elt.querySelectorAll('.prism.language-mermaid')
-    .cl_each(diagramElt => render(diagramElt.parentNode));
+  const diagramElts = elt.querySelectorAll('.prism.language-mermaid');
+  if (!diagramElts.length) {
+    return;
+  }
+  // Load the diagram library only when a section actually contains a diagram
+  require.ensure(['mermaid'], () => {
+    require('mermaid'); // eslint-disable-line global-require
+    diagramElts.cl_each(diagramElt => render(diagramElt.parentNode));
+  }, 'mermaid');
 });

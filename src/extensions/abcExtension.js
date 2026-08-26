@@ -1,7 +1,6 @@
-import renderAbc from 'abcjs/src/api/abc_tunebook_svg';
 import extensionSvc from '../services/extensionSvc';
 
-const render = (elt) => {
+const render = (elt, renderAbc) => {
   const content = elt.textContent;
   // Create a div element
   const divElt = document.createElement('div');
@@ -16,6 +15,13 @@ extensionSvc.onGetOptions((options, properties) => {
 });
 
 extensionSvc.onSectionPreview((elt) => {
-  elt.querySelectorAll('.prism.language-abc')
-    .cl_each(notationElt => render(notationElt));
+  const notationElts = elt.querySelectorAll('.prism.language-abc');
+  if (!notationElts.length) {
+    return;
+  }
+  // Load the notation renderer only when a section actually contains notation
+  require.ensure(['abcjs/src/api/abc_tunebook_svg'], () => {
+    const renderAbc = require('abcjs/src/api/abc_tunebook_svg').default; // eslint-disable-line global-require
+    notationElts.cl_each(notationElt => render(notationElt, renderAbc));
+  }, 'abc-notation');
 });
